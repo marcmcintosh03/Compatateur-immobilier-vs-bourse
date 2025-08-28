@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Triplex vs Bourse — Projection 25 ans (Stable)</title>
+<!-- Chart.js depuis CDN (nécessite une connexion Internet pour les graphiques) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{--bg:#0b1220;--panel:#0f172a;--ink:#e5e7eb;--muted:#9ca3af;--blue:#60a5fa;--green:#34d399;--amber:#fbbf24;--rose:#fb7185}
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(160deg,#091022,#0b1220 50%,#091022);color:var(--ink);font:14px/1.4 system-ui,Segoe UI,Inter,Roboto,Helvetica,Arial}
+  header{padding:18px 14px;text-align:center;border-bottom:1px solid #1f2937}
+  header h1{margin:0;font-size:20px}
+  header p{margin:6px 0 0;color:var(--muted)}
+  .wrap{max-width:1200px;margin:16px auto;padding:0 12px;display:grid;grid-template-columns:360px 1fr;gap:14px}
+  .card{background:rgba(17,24,39,.9);border:1px solid #263041;border-radius:12px;padding:14px}
+  h2{margin:0 0 10px 0;font-size:16px}
+  label{display:block;margin:8px 0 4px 0}
+  input[type=number]{width:100%;padding:8px;border-radius:8px;border:1px solid #2b3a52;background:#0a1629;color:var(--ink)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{padding:10px 12px;border-radius:10px;border:0;background:linear-gradient(135deg,#34d399,#10b981);font-weight:800;color:#062015;cursor:pointer}
+  .btn.secondary{background:#1f2937;color:var(--ink)}
+  .kpis{display:flex;gap:8px;flex-wrap:wrap}
+  .kpi{flex:1 1 180px;background:#0a1524;border:1px solid #223046;border-radius:10px;padding:10px}
+  .kpi h3{margin:0 0 4px 0;font-size:12px;color:var(--muted)}
+  .kpi .v{font-size:18px;font-weight:800}
+  canvas{background:linear-gradient(180deg,#0b1220,#0a111f);border:1px solid #223046;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+  th,td{padding:6px;border-bottom:1px solid #1e293b;text-align:right}
+  th{text-align:left;color:#cbd5e1;background:rgba(255,255,255,.04)}
+  .err{margin-top:8px;color:#fca5a5;display:none}
+  .hint{color:var(--muted);font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+  <header>
+    <h1>Triplex vs Investissement Passif en Bourse — Projection 25 ans</h1>
+    <p>Entrées manuelles complètes • Indexation loyers/dépenses • Appréciation • Impôt simplifié (locatif & dividendes) • Graphiques superposés</p>
+  </header>
+
+  <div class="wrap">
+    <!-- COLONNE GAUCHE : ENTRÉES -->
+    <section class="card">
+      <h2>Hypothèses générales</h2>
+      <label>Prix d'achat (CAD)</label><input id="purchase" type="number" value="600000" step="1000">
+      <div class="grid2">
+        <div><label>Mise de fonds (%)</label><input id="downPct" type="number" value="20" step="0.1"></div>
+        <div><label>Frais de départ (CAD)</label><input id="startup" type="number" value="5000" step="100"></div>
+      </div>
+      <div class="grid2">
+        <div><label>Taux hypothécaire (%/an)</label><input id="rate" type="number" value="5" step="0.01"></div>
+        <div><label>Amortissement (années)</label><input id="amort" type="number" value="25"></div>
+      </div>
+      <div class="grid3">
+        <div><label>Indexation loyers (%/an)</label><input id="rentIdx" type="number" value="2" step="0.1"></div>
+        <div><label>Indexation dépenses (%/an)</label><input id="expIdx" type="number" value="2" step="0.1"></div>
+        <div><label>Appréciation immeuble (%/an)</label><input id="appIdx" type="number" value="3" step="0.1"></div>
+      </div>
+      <div class="grid2">
+        <div><label>Vacance & mauvaises créances (%)</label><input id="vacancy" type="number" value="4" step="0.1"></div>
+        <div><label>Taux marginal d'imposition (%)</label><input id="taxRate" type="number" value="40" step="0.1"></div>
+      </div>
+
+      <h2 style="margin-top:14px">Revenus (Année 1)</h2>
+      <div class="grid2">
+        <div><label>Loyer logement 1</label><input id="r1" type="number" value="15600"></div>
+        <div><label>Loyer logement 2</label><input id="r2" type="number" value="14400"></div>
+        <div><label>Loyer logement 3</label><input id="r3" type="number" value="16800"></div>
+        <div><label>Stationnement</label><input id="rPark" type="number" value="600"></div>
+        <div><label>Buanderie</label><input id="rLaundry" type="number" value="600"></div>
+        <div><label>Autres revenus</label><input id="rOther" type="number" value="0"></div>
+      </div>
+
+      <h2 style="margin-top:14px">Dépenses (Année 1)</h2>
+      <div class="grid2">
+        <div><label>Taxes municipales</label><input id="eTaxMun" type="number" value="5200"></div>
+        <div><label>Taxes scolaires</label><input id="eTaxSch" type="number" value="800"></div>
+        <div><label>Assurance</label><input id="eIns" type="number" value="1800"></div>
+        <div><label>Entretien & réparations</label><input id="eMaint" type="number" value="2000"></div>
+        <div><label>Gestion (fixe)</label><input id="eMgmtFix" type="number" value="0"></div>
+        <div><label>Gestion (% des revenus)</label><input id="eMgmtPct" type="number" value="0" step="0.1"></div>
+        <div><label>Électricité</label><input id="eElec" type="number" value="0"></div>
+        <div><label>Gaz / Chauffage</label><input id="eGas" type="number" value="0"></div>
+        <div><label>Eau & égouts</label><input id="eWater" type="number" value="0"></div>
+        <div><label>Déneigement</label><input id="eSnow" type="number" value="600"></div>
+        <div><label>Paysagement</label><input id="eLand" type="number" value="300"></div>
+        <div><label>HOA / Syndicat</label><input id="eHOA" type="number" value="0"></div>
+        <div><label>Divers / Imprévus</label><input id="eMisc" type="number" value="600"></div>
+        <div><label>Réserve capital</label><input id="eCapex" type="number" value="1000"></div>
+      </div>
+
+      <h2 style="margin-top:14px">Investissement boursier</h2>
+      <label>Capital initial (CAD) — vide = mise de fonds + frais</label><input id="stkInit" type="number" value="">
+      <div class="grid2">
+        <div><label>Rendement prix (%/an)</label><input id="stkPrice" type="number" value="4" step="0.1"></div>
+        <div><label>Dividendes (%/an)</label><input id="stkDiv" type="number" value="2" step="0.1"></div>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="recalc">Recalculer</button>
+        <button class="btn secondary" id="exportCsv">Exporter CSV</button>
+        <button class="btn secondary" id="downloadHtml">Télécharger HTML</button>
+      </div>
+      <div class="hint">Si les graphiques n'apparaissent pas : vérifie ta connexion Internet (Chart.js se charge via CDN). Le tableau et les KPIs s'affichent même sans graphiques.</div>
+    </section>
+
+    <!-- COLONNE DROITE : SORTIES -->
+    <section class="card" style="overflow:auto">
+      <h2>Graphiques & KPIs</h2>
+      <div class="kpis">
+        <div class="kpi"><h3>Investissement initial bourse</h3><div class="v" id="k_stockInit">—</div></div>
+        <div class="kpi"><h3>Valeur nette triplex (fin)</h3><div class="v" id="k_immoNet">—</div></div>
+        <div class="kpi"><h3>Portefeuille bourse (fin)</h3><div class="v" id="k_stockEnd">—</div></div>
+        <div class="kpi"><h3>Cashflow cumulé (après impôt)</h3><div class="v" id="k_cashCum">—</div></div>
+      </div>
+      <div class="err" id="err"></div>
+      <canvas id="chartMain" height="320" style="margin-top:12px"></canvas>
+      <canvas id="chartCash" height="220" style="margin-top:12px"></canvas>
+
+      <h2 style="margin-top:12px">Tableau annuel (25 ans)</h2>
+      <div style="max-height:340px;overflow:auto">
+        <table id="tbl"><thead><tr><th>Année</th><th>Revenus</th><th>Vacance</th><th>Revenus nets</th><th>Dépenses</th><th>NOI</th><th>Intérêts</th><th>Principal</th><th>Impôt</th><th>Cashflow net</th><th>Valeur Immeuble</th><th>Dette fin</th><th>Équité</th><th>Cash cumulé</th><th>Portefeuille</th><th>Valeur nette Triplex</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+  </div>
+
+<script>
+// ======= Utilitaires
+function money(n){return isFinite(n)? n.toLocaleString('fr-CA',{style:'currency',currency:'CAD',maximumFractionDigits:0}) : '—'}
+function pmt(r,n,pv){ if(r===0) return pv/n; return (r*pv)/(1-Math.pow(1+r,-n)); }
+function num(v){ const x = Number(v); return isFinite(x)? x : 0; }
+
+// ======= Coeur de calcul
+function recompute(){
+  const errEl = document.getElementById('err'); errEl.style.display='none'; errEl.textContent='';
+  try{
+    const YEARS = 25;
+    const purchase = num(document.getElementById('purchase').value);
+    const downPct = num(document.getElementById('downPct').value)/100;
+    const startup = num(document.getElementById('startup').value);
+    const rate = num(document.getElementById('rate').value)/100;
+    const amort = Math.max(1, Math.floor(num(document.getElementById('amort').value)));
+    const rentIdx = num(document.getElementById('rentIdx').value)/100;
+    const expIdx  = num(document.getElementById('expIdx').value)/100;
+    const appIdx  = num(document.getElementById('appIdx').value)/100;
+    const vacancy = num(document.getElementById('vacancy').value)/100;
+    const taxRate = num(document.getElementById('taxRate').value)/100;
+
+    const r1=num(document.getElementById('r1').value), r2=num(document.getElementById('r2').value), r3=num(document.getElementById('r3').value);
+    const rPark=num(document.getElementById('rPark').value), rLaundry=num(document.getElementById('rLaundry').value), rOther=num(document.getElementById('rOther').value);
+
+    const eTaxMun=num(document.getElementById('eTaxMun').value), eTaxSch=num(document.getElementById('eTaxSch').value), eIns=num(document.getElementById('eIns').value);
+    const eMaint=num(document.getElementById('eMaint').value), eMgmtFix=num(document.getElementById('eMgmtFix').value), eMgmtPct=num(document.getElementById('eMgmtPct').value)/100;
+    const eElec=num(document.getElementById('eElec').value), eGas=num(document.getElementById('eGas').value), eWater=num(document.getElementById('eWater').value);
+    const eSnow=num(document.getElementById('eSnow').value), eLand=num(document.getElementById('eLand').value), eHOA=num(document.getElementById('eHOA').value);
+    const eMisc=num(document.getElementById('eMisc').value), eCapex=num(document.getElementById('eCapex').value);
+
+    let stkInit = num(document.getElementById('stkInit').value);
+    const stkPrice = num(document.getElementById('stkPrice').value)/100;
+    const stkDiv   = num(document.getElementById('stkDiv').value)/100;
+
+    const downAmt = purchase * downPct; const loan = purchase - downAmt; if(!stkInit || stkInit<=0) stkInit = downAmt + startup;
+    const mRate = rate/12; const nper = amort*12; const mPay = pmt(mRate, nper, loan);
+
+    const income0 = r1+r2+r3+rPark+rLaundry+rOther; // année 1, brut
+    const baseExp0 = eTaxMun+eTaxSch+eIns+eMaint+eElec+eGas+eWater+eSnow+eLand+eHOA+eMisc+eCapex; // sans gestion
+
+    let outstanding = loan, property = purchase, stock = stkInit, cashCum = 0;
+
+    const years=[], revGross=[], vacLoss=[], revNet=[], expTot=[], NOI=[], intA=[], prinA=[], taxA=[], cfA=[], propA=[], debtA=[], eqA=[], cfCumA=[], stockA=[], netImmoA=[];
+
+    for(let y=1;y<=YEARS;y++){
+      const gross = income0 * Math.pow(1+rentIdx, y-1);
+      const vac   = gross * vacancy;
+      const netR  = gross - vac;
+
+      const baseE = baseExp0 * Math.pow(1+expIdx, y-1);
+      const mgmtF = eMgmtFix * Math.pow(1+expIdx, y-1);
+      const mgmtP = netR * eMgmtPct;
+      const totalE= baseE + mgmtF + mgmtP;
+
+      const noi   = netR - totalE; // avant financement
+
+      // Amortissement mensuel -> intérêts/principal annuels
+      let iYear=0, pYear=0;
+      const months = Math.min(12, Math.max(0, nper - (y-1)*12));
+      for(let m=0;m<months;m++){
+        const interest = outstanding * mRate;
+        const principal = Math.min(mPay - interest, outstanding);
+        iYear += interest; pYear += principal; outstanding -= principal; if(outstanding < 1e-8) { outstanding = 0; }
+      }
+      const taxable = Math.max(0, noi - iYear);
+      const imp = taxable * taxRate;
+      const cash = noi - (iYear+pYear) - imp; cashCum += cash;
+
+      property *= (1+appIdx);
+      const eq = property - outstanding;
+
+      const div = stock * stkDiv; const divAfterTax = div * (1 - taxRate);
+      stock = stock * (1 + stkPrice) + divAfterTax;
+
+      years.push(y); revGross.push(gross); vacLoss.push(vac); revNet.push(netR); expTot.push(totalE); NOI.push(noi);
+      intA.push(iYear); prinA.push(pYear); taxA.push(imp); cfA.push(cash); propA.push(property); debtA.push(outstanding); eqA.push(eq); cfCumA.push(cashCum); stockA.push(stock); netImmoA.push(eq + cashCum);
+    }
+
+    // KPIs
+    document.getElementById('k_stockInit').textContent = money(stkInit);
+    document.getElementById('k_immoNet').textContent  = money(netImmoA.at(-1));
+    document.getElementById('k_stockEnd').textContent = money(stockA.at(-1));
+    document.getElementById('k_cashCum').textContent  = money(cfCumA.at(-1));
+
+    // Tableau
+    const tb = document.querySelector('#tbl tbody'); tb.innerHTML='';
+    for(let i=0;i<years.length;i++){
+      const tr=document.createElement('tr');
+      tr.innerHTML = `<td style="text-align:left">${years[i]}</td>`+
+        `<td>${Math.round(revGross[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(vacLoss[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(revNet[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(expTot[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(NOI[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(intA[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(prinA[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(taxA[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(cfA[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(propA[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(debtA[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(eqA[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(cfCumA[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(stockA[i]).toLocaleString('fr-CA')}</td>`+
+        `<td>${Math.round(netImmoA[i]).toLocaleString('fr-CA')}</td>`;
+      tb.appendChild(tr);
+    }
+
+    // Graphiques (si Chart.js dispo)
+    if(typeof Chart === 'undefined'){
+      errEl.textContent = "Graphiques indisponibles : Chart.js n'a pas été chargé (connexion Internet requise). Les résultats numériques sont affichés ci-dessous.";
+      errEl.style.display='block';
+      return; // pas de graph, mais tout le reste fonctionne
+    }
+
+    drawCharts(years, netImmoA, stockA, cfA);
+  }catch(e){
+    console.error(e); errEl.textContent = 'Erreur: '+e.message; errEl.style.display='block';
+  }
+}
+
+let chartMain=null, chartCash=null;
+function drawCharts(labels, netImmo, stock, cash){
+  const ctx1 = document.getElementById('chartMain').getContext('2d');
+  if(chartMain) chartMain.destroy();
+  chartMain = new Chart(ctx1, {
+    type:'line',
+    data:{ labels, datasets:[
+      { label:'Triplex — valeur nette (équité + cash cumulé)', data: netImmo, borderColor: '#60a5fa', backgroundColor:'rgba(96,165,250,0.18)', tension:0.25, fill:true },
+      { label:'Bourse — portefeuille (dividendes après impôt)', data: stock, borderColor: '#34d399', backgroundColor:'rgba(52,211,153,0.18)', tension:0.25, fill:true }
+    ]},
+    options:{ responsive:true, interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'top'}}, scales:{y:{ticks:{callback:(v)=>v.toLocaleString('fr-CA',{style:'currency',currency:'CAD'})}}} }
+  });
+
+  const ctx2 = document.getElementById('chartCash').getContext('2d');
+  if(chartCash) chartCash.destroy();
+  chartCash = new Chart(ctx2, {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Cashflow net annuel (après impôt)', data: cash, backgroundColor:'rgba(251,191,36,0.8)', borderColor:'#fbbf24' }]},
+    options:{ responsive:true, plugins:{legend:{display:false}}, scales:{y:{ticks:{callback:(v)=>v.toLocaleString('fr-CA',{style:'currency',currency:'CAD'})}}} }
+  });
+}
+
+// ======= Export CSV / Download HTML
+function exportCsv(){
+  const rows=[]; const ths=[...document.querySelectorAll('#tbl thead th')].map(t=>t.textContent); rows.push(ths);
+  document.querySelectorAll('#tbl tbody tr').forEach(tr=>{ rows.push([...tr.children].map(td=>td.textContent)); });
+  const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='triplex_vs_bourse_25ans.csv'; a.click(); URL.revokeObjectURL(url);
+}
+function downloadHtml(){
+  const blob=new Blob(['<!DOCTYPE html>\n'+document.documentElement.outerHTML],{type:'text/html'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='Triplex_vs_Bourse_25ans.html'; a.click(); URL.revokeObjectURL(url);
+}
+
+// ======= Wiring
+window.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('recalc').addEventListener('click',recompute);
+  document.getElementById('exportCsv').addEventListener('click',exportCsv);
+  document.getElementById('downloadHtml').addEventListener('click',downloadHtml);
+  // premier calcul
+  recompute();
+});
+</script>
+</body>
+</html>
